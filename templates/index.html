@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RationChain — Blockchain Distribution</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+  <div id="loading-overlay">
+    <div style="text-align:center;">
+      <div
+        style="width:40px;height:40px;border:4px solid #fbbf24;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 15px;">
+      </div>
+      <div style="font-size:14px;color:#fbbf24;font-weight:600;">Processing Transaction...</div>
+    </div>
+  </div>
+
+
+
+  <div id="toast-container"></div>
+
+  <!-- ══ SIDEBAR ══ -->
+  <div class="sidebar">
+    <div class="sidebar-logo" onclick="showPage('home')">🌾</div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-icon active" id="side-home" onclick="showPage('home')">🏠</div>
+      <div class="sidebar-icon" id="side-dist" onclick="showPage('distribute')">➕</div>
+      <div class="sidebar-icon" id="side-chain" onclick="showPage('blockchain')">🔗</div>
+      <div class="sidebar-icon" id="side-stats-nav" onclick="showPage('stats')">📊</div>
+      <div class="sidebar-icon" id="side-settings" onclick="showPage('settings')">⚙</div>
+    </div>
+  </div>
+
+  <div class="page active" id="page-home">
+    <div class="home-main">
+      <div class="header">
+        <div class="greeting">
+          <h1>RationChain <span>Explorer</span></h1>
+          <p>A Blockchain-based Secure Ration Distribution System</p>
+        </div>
+        <div id="integrity-badge" class="date-badge" style="color:#34d399;border-color:#34d39940;">🛡️ System Intact
+        </div>
+      </div>
+
+      <div class="stats-grid" style="padding:0; margin-bottom:30px;">
+        <div class="stat-card">
+          <div class="stat-icon">📦</div>
+          <div id="stat-transactions" class="stat-num" style="color:#fbbf24;">0</div>
+          <div class="stat-label">Total Transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💳</div>
+          <div id="stat-cards" class="stat-num" style="color:#2dd4bf;">0</div>
+          <div class="stat-label">Registered Cards</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🍙</div>
+          <div id="stat-rice" class="stat-num" style="color:#fff;">0kg</div>
+          <div class="stat-label">Rice Distributed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🌾</div>
+          <div id="stat-wheat" class="stat-num" style="color:#fff;">0kg</div>
+          <div class="stat-label">Wheat Distributed</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" onclick="showPage('distribute')">
+          <div class="card-icon icon-gold">💰</div>
+          <h3>Distribute Ration</h3>
+          <p>Record a new distribution transaction on the blockchain</p>
+        </div>
+        <div class="card" onclick="showPage('blockchain')">
+          <div class="card-icon icon-teal">🔗</div>
+          <h3>Blockchain Explorer</h3>
+          <p>View the immutable ledger of all ration distributions</p>
+        </div>
+        <div class="card" onclick="handleRefreshClick()">
+          <div class="card-icon icon-blue">🔄</div>
+          <h3>Refresh Data</h3>
+          <p>Synchronize with the latest blockchain state</p>
+        </div>
+        <div class="card" onclick="showPage('settings')">
+          <div class="card-icon icon-gray">⚙</div>
+          <h3>Settings</h3>
+          <p>Configure shop IDs and regional parameters</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer">© 2025 RationChain — Secure Government Distribution</div>
+  </div>
+
+  <div class="page" id="page-distribute">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="back-btn" onclick="showPage('home')">Back</button>
+        <div>
+          <div class="topbar-title">New Distribution</div>
+          <div class="topbar-sub">Verify identity and record transaction</div>
+        </div>
+      </div>
+    </div>
+    <div class="home-main">
+      <div class="form-container">
+        <div class="form-group">
+          <label>Ration Card Number</label>
+          <input type="text" id="inp-card-no" placeholder="Enter Card No (e.g. RC101)">
+        </div>
+        <div class="form-group">
+          <label>Family Head Name</label>
+          <input type="text" id="inp-family-head" placeholder="Full Name">
+        </div>
+        <div class="form-group">
+          <label>Card Type</label>
+          <select id="inp-card-type">
+            <option value="Priority">Priority (PHH)</option>
+            <option value="Antyodaya">Antyodaya (AAY)</option>
+            <option value="Non-Priority">Non-Priority (NPHH)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Rice (kg)</label>
+            <input type="number" id="inp-rice" value="5">
+          </div>
+          <div class="form-group">
+            <label>Wheat (kg)</label>
+            <input type="number" id="inp-wheat" value="3">
+          </div>
+          <div class="form-group">
+            <label>Sugar (kg)</label>
+            <input type="number" id="inp-sugar" value="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Ration Shop ID</label>
+          <input type="text" id="inp-shop-id" value="FPS-9988" readonly>
+        </div>
+        <button class="submit-btn" onclick="submitDistribution()">RECORD TRANSACTION</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-blockchain">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="back-btn" onclick="showPage('home')">Back</button>
+        <div>
+          <div class="topbar-title">Blockchain Explorer</div>
+          <div class="topbar-sub">Verify distribution history</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="integrity-text" style="font-size:12px; color:#34d399;">Valid Chain ✓</div>
+      </div>
+    </div>
+    <div id="blockchain-list" class="blockchain-list">
+      <!-- Blocks will be loaded here -->
+    </div>
+  </div>
+
+  <!-- ══════════════ STATS PAGE ══════════════ -->
+  <div class="page" id="page-stats">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="back-btn" onclick="showPage('home')">Back</button>
+        <div>
+          <div class="topbar-title">Distribution Analytics</div>
+          <div class="topbar-sub">Insights on grain circulation</div>
+        </div>
+      </div>
+    </div>
+    <div class="home-main">
+      <div id="stats-summary" style="padding:0;">
+        <div class="stats-card-detailed">
+          <div class="stats-row">
+            <div>
+              <h3 style="font-size: 18px;">Rice (Stock Usage)</h3>
+              <p style="color: #666; font-size: 12px;">Total distributed from central reserve</p>
+            </div>
+            <div id="stats-rice-val" style="font-size: 24px; font-weight: 800; color: #2dd4bf;">0kg</div>
+          </div>
+          <div class="stats-progress-bg">
+            <div id="stats-rice-fill" class="stats-progress-fill" style="width: 45%; background: #2dd4bf;"></div>
+          </div>
+        </div>
+
+        <div class="stats-card-detailed">
+          <div class="stats-row">
+            <div>
+              <h3 style="font-size: 18px;">Wheat (Stock Usage)</h3>
+              <p style="color: #666; font-size: 12px;">Monthly circulation metrics</p>
+            </div>
+            <div id="stats-wheat-val" style="font-size: 24px; font-weight: 800; color: #fbbf24;">0kg</div>
+          </div>
+          <div class="stats-progress-bg">
+            <div id="stats-wheat-fill" class="stats-progress-fill" style="width: 30%; background: #fbbf24;"></div>
+          </div>
+        </div>
+
+        <div class="stats-card-detailed">
+          <div class="stats-row">
+            <div>
+              <h3 style="font-size: 18px;">Sugar (Stock Usage)</h3>
+              <p style="color: #666; font-size: 12px;">Standardized distribution units</p>
+            </div>
+            <div id="stats-sugar-val" style="font-size: 24px; font-weight: 800; color: #ef4444;">0kg</div>
+          </div>
+          <div class="stats-progress-bg">
+            <div id="stats-sugar-fill" class="stats-progress-fill" style="width: 15%; background: #ef4444;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-card-detailed" style="text-align:center;">
+        <h3 style="font-size: 18px; margin-bottom: 20px;">Blockchain Data Visualized (Matplotlib)</h3>
+        <img id="matplotlib-chart" src="/api/stats/chart"
+          style="width: 100%; max-width: 600px; border-radius: 12px; border: 1px solid #252840;">
+        <button class="back-btn"
+          style="margin-top: 15px; background: transparent; color: #fbbf24; border: 1px solid #fbbf2440;"
+          onclick="refreshChart()">Refresh Visuals</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-settings">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="back-btn" onclick="showPage('home')">Back</button>
+        <div>
+          <div class="topbar-title">System Settings</div>
+          <div class="topbar-sub">Configure node and local shop identity</div>
+        </div>
+      </div>
+    </div>
+    <div class="home-main">
+      <div class="settings-group">
+        <div class="settings-item">
+          <div class="settings-info">
+            <h4>Shop Identity</h4>
+            <p>Current Shop ID: <span id="settings-shop-id">FPS-9988</span></p>
+          </div>
+          <button class="back-btn" style="padding: 5px 12px; font-size: 11px;"
+            onclick="openEditShopModal()">Edit</button>
+        </div>
+        <div class="settings-item">
+          <div class="settings-info">
+            <h4>Local Storage Sync</h4>
+            <p>Persist blockchain data to local disk automatically</p>
+          </div>
+          <div id="toggle-sync" class="toggle-switch on" onclick="handleSettingToggle('sync', this)">
+            <div class="toggle-btn"></div>
+          </div>
+        </div>
+        <div class="settings-item">
+          <div class="settings-info">
+            <h4>Security Alert</h4>
+            <p>Notify admin on chain integrity failure</p>
+          </div>
+          <div id="toggle-alert" class="toggle-switch on" onclick="handleSettingToggle('alert', this)">
+            <div class="toggle-btn"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-item">
+          <div class="settings-info">
+            <h4 style="color: #ef4444;">Clear Local Cache</h4>
+            <p>This will NOT affect the blockchain ledger</p>
+          </div>
+          <button class="back-btn"
+            style="background: #ef444420; color: #ef4444; border: 1px solid #ef444440; padding: 5px 12px; font-size: 11px;"
+            onclick="clearLocalCache()">Clear</button>
+        </div>
+      </div>
+    </div>
+    <!-- ══════════════ MODALS ══════════════ -->
+    <div id="modal-edit-shop"
+      style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:3000; align-items:center; justify-content:center;">
+      <div class="form-container" style="margin:0; width:400px; background:#161b2e;">
+        <h3 style="margin-bottom:20px;">Edit Shop Identity</h3>
+        <div class="form-group">
+          <label>New Shop ID</label>
+          <input type="text" id="inp-new-shop-id" placeholder="e.g. FPS-1234">
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="submit-btn" style="flex:1;" onclick="saveShopId()">Save Changes</button>
+          <button class="submit-btn" style="flex:1; background:#252840; color:#fff;"
+            onclick="closeModal('modal-edit-shop')">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.sidebar-icon').forEach(i => i.classList.remove('active'));
+
+        const pageEl = document.getElementById('page-' + id);
+        if (pageEl) {
+          pageEl.classList.add('active');
+          const sideIcon = {
+            'home': 'side-home',
+            'distribute': 'side-dist',
+            'blockchain': 'side-chain',
+            'stats': 'side-stats-nav',
+            'settings': 'side-settings'
+          }[id];
+          if (sideIcon) document.getElementById(sideIcon).classList.add('active');
+
+          if (id === 'blockchain') loadBlockchain();
+          if (id === 'home' || id === 'stats') refreshStats();
+          if (id === 'stats') refreshChart();
+        }
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+      }
+
+      function openEditShopModal() {
+        const current = document.getElementById('settings-shop-id').innerText;
+        document.getElementById('inp-new-shop-id').value = current;
+        document.getElementById('modal-edit-shop').style.display = 'flex';
+      }
+
+      function handleSettingToggle(key, el) {
+        el.classList.toggle('on');
+        const isOn = el.classList.contains('on');
+        localStorage.setItem('settings_' + key, isOn);
+        showToast(`${key.toUpperCase()} Setting ${isOn ? 'Enabled' : 'Disabled'}`);
+      }
+
+      function clearLocalCache() {
+        if (confirm("Are you sure you want to clear local settings? The blockchain data remains safe on the server.")) {
+          localStorage.clear();
+          showToast("Local Cache Cleared!");
+          setTimeout(() => location.reload(), 1000);
+        }
+      }
+
+      async function saveShopId() {
+        const newId = document.getElementById('inp-new-shop-id').value.trim();
+        if (!newId) return;
+
+        try {
+          const res = await fetch('/api/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shop_id: newId })
+          });
+          const data = await res.json();
+          if (data.success) {
+            document.getElementById('settings-shop-id').innerText = data.shop_id;
+            document.getElementById('inp-shop-id').value = data.shop_id;
+            showToast("Shop Identity Updated");
+            closeModal('modal-edit-shop');
+          }
+        } catch (e) {
+          showToast("Failed to update shop ID", "error");
+        }
+      }
+
+      function refreshChart() {
+        const img = document.getElementById('matplotlib-chart');
+        if (img) img.src = '/api/stats/chart?t=' + Date.now();
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<span>⚡</span> ${message}`;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      async function refreshStats() {
+        try {
+          const res = await fetch('/api/stats');
+          const data = await res.json();
+          document.getElementById('stat-transactions').innerText = data.total_transactions;
+          document.getElementById('stat-cards').innerText = data.total_cards;
+          document.getElementById('stat-rice').innerText = data.total_rice + 'kg';
+          document.getElementById('stat-wheat').innerText = data.total_wheat + 'kg';
+
+          // Update Stats Page if it exists
+          if (document.getElementById('stats-rice-val')) {
+            document.getElementById('stats-rice-val').innerText = data.total_rice + 'kg';
+            document.getElementById('stats-wheat-val').innerText = data.total_wheat + 'kg';
+            document.getElementById('stats-sugar-val').innerText = data.total_sugar + 'kg';
+
+            // Artificial fill calculation for visual appeal
+            document.getElementById('stats-rice-fill').style.width = Math.min(100, (data.total_rice / 100) * 100) + '%';
+            document.getElementById('stats-wheat-fill').style.width = Math.min(100, (data.total_wheat / 80) * 100) + '%';
+            document.getElementById('stats-sugar-fill').style.width = Math.min(100, (data.total_sugar / 30) * 100) + '%';
+          }
+
+          const badge = document.getElementById('integrity-badge');
+          if (data.integrity) {
+            badge.innerText = '🛡️ System Intact';
+            badge.style.color = '#34d399';
+            badge.style.borderColor = '#34d39940';
+          } else {
+            badge.innerText = '⚠️ INTEGRITY BREACH';
+            badge.style.color = '#ef4444';
+            badge.style.borderColor = '#ef444440';
+          }
+        } catch (e) {
+          console.error("Failed to fetch stats", e);
+        }
+      }
+
+      async function handleRefreshClick() {
+        await refreshStats();
+        showToast("Synchronized with Blockchain");
+      }
+
+      async function loadBlockchain() {
+        const list = document.getElementById('blockchain-list');
+        list.innerHTML = '<div style="text-align:center; padding:40px; color:#555;">Loading chain...</div>';
+
+        try {
+          const res = await fetch('/api/blockchain');
+          const data = await res.json();
+          list.innerHTML = '';
+
+          data.chain.reverse().forEach(block => {
+            const card = document.createElement('div');
+            card.className = 'block-card' + (block.is_valid ? '' : ' tampered');
+
+            let dataHtml = '';
+            if (typeof block.data === 'string') {
+              dataHtml = `<div class="block-data">${block.data}</div>`;
+            } else {
+              dataHtml = `
+                    <div class="block-data">
+                        <strong>Card:</strong> ${block.data.ration_card_no} <span class="card-type-badge">${block.data.card_type}</span> | 
+                        <strong>Head:</strong> ${block.data.family_head} <br>
+                        <strong>Items:</strong> Rice: ${block.data["Items Distributed"]?.rice_kg}kg, 
+                        Wheat: ${block.data["Items Distributed"]?.wheat_kg}kg, 
+                        Sugar: ${block.data["Items Distributed"]?.sugar_kg}kg <br>
+                        <strong>Month:</strong> ${block.data["Distributed Month"]}
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="block-header">
+                    <div class="block-index">
+                      Block #${block.index}
+                      ${block.is_valid ? '' : '<span class="tampered-badge">TAMPERED</span>'}
+                    </div>
+                    <div class="block-time">${block.timestamp}</div>
+                </div>
+                ${dataHtml}
+                <div class="block-hash"><span>Previous Hash</span>${block.previous_hash}</div>
+                <div class="block-hash" style="margin-top:8px;"><span>Block Hash</span>${block.hash}</div>
+            `;
+            list.appendChild(card);
+          });
+
+          document.getElementById('integrity-text').innerText = data.is_valid ? 'Valid Chain ✓' : 'INVALID CHAIN ✗';
+          document.getElementById('integrity-text').style.color = data.is_valid ? '#34d399' : '#ef4444';
+
+        } catch (e) {
+          list.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Failed to load blockchain.</div>';
+        }
+      }
+
+      async function submitDistribution() {
+        const ration_card_no = document.getElementById('inp-card-no').value.trim();
+        const family_head = document.getElementById('inp-family-head').value.trim();
+        const card_type = document.getElementById('inp-card-type').value;
+        const rice = parseFloat(document.getElementById('inp-rice').value);
+        const wheat = parseFloat(document.getElementById('inp-wheat').value);
+        const sugar = parseFloat(document.getElementById('inp-sugar').value);
+        const shop_id = document.getElementById('inp-shop-id').value;
+
+        if (!ration_card_no || !family_head) {
+          alert("Please fill in Card Number and Family Head");
+          return;
+        }
+
+        document.getElementById('loading-overlay').style.display = 'flex';
+
+        try {
+          const res = await fetch('/api/distribute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ration_card_no, family_head, card_type, rice, wheat, sugar, shop_id
+            })
+          });
+
+          const result = await res.json();
+
+          if (result.success) {
+            alert(result.message);
+            showPage('blockchain');
+            document.getElementById('inp-card-no').value = '';
+            document.getElementById('inp-family-head').value = '';
+          } else {
+            alert("Error: " + result.message);
+          }
+        } catch (e) {
+          alert("Server communication error.");
+        } finally {
+          document.getElementById('loading-overlay').style.display = 'none';
+        }
+      }
+
+      async function loadInitialConfig() {
+        try {
+          const res = await fetch('/api/config');
+          const data = await res.json();
+          document.getElementById('settings-shop-id').innerText = data.shop_id;
+          document.getElementById('inp-shop-id').value = data.shop_id;
+        } catch (e) { }
+
+        ['sync', 'alert'].forEach(key => {
+          const val = localStorage.getItem('settings_' + key);
+          const el = document.getElementById('toggle-' + key);
+          if (val !== null && el) {
+            el.classList.toggle('on', val === 'true');
+          }
+        });
+      }
+      refreshStats();
+      loadInitialConfig();
+    </script>
+</body>
+
+</html>
