@@ -14,7 +14,12 @@ if not MONGO_URI:
     client = MongoClient("mongodb://localhost:27017/")
 else:
     import certifi
-    client = MongoClient(MONGO_URI, tlsCAFile=certifi.where())
+    client = MongoClient(
+        MONGO_URI, 
+        tlsCAFile=certifi.where(),
+        serverSelectionTimeoutMS=5000,
+        retryWrites=True
+    )
 
 db = client["ration_chain_db"]
 
