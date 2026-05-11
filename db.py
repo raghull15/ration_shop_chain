@@ -13,7 +13,8 @@ if not MONGO_URI:
     # For local development if Atlas isn't ready
     client = MongoClient("mongodb://localhost:27017/")
 else:
-    client = MongoClient(MONGO_URI)
+    import certifi
+    client = MongoClient(MONGO_URI, tlsCAFile=certifi.where())
 
 db = client["ration_chain_db"]
 
