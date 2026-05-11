@@ -13,6 +13,7 @@ from flask import (
 from blockchain import Blockchain
 from ration_manager import RationManager
 from validator import Validator
+from db import applications_col, cards_col, config_col
 from datetime import datetime
 import os
 import base64
@@ -80,16 +81,11 @@ RATION_CARDS_FILE = "ration_cards.json"
 
 
 def save_application(data):
-    apps = []
-    if os.path.exists(APPLICATIONS_FILE):
-        with open(APPLICATIONS_FILE, "r") as f:
-            try:
-                apps = json.load(f)
-            except Exception:  # noqa: E722
-                apps = []
-    apps.append(data)
-    with open(APPLICATIONS_FILE, "w") as f:
-        json.dump(apps, f, indent=4)
+    try:
+        applications_col.insert_one(data)
+        print(f"[DB] Application saved for {data.get('full_name')}")
+    except Exception as e:
+        print(f"[DB ERROR] Could not save application: {e}")
 
 
 @app.route("/")
@@ -153,13 +149,11 @@ def admin():
 @app.route("/api/applications")
 @admin_required
 def get_applications():
-    if os.path.exists(APPLICATIONS_FILE):
-        with open(APPLICATIONS_FILE, "r") as f:
-            try:
-                return jsonify(json.load(f))
-            except Exception:  # noqa: E722
-                return jsonify([])
-    return jsonify([])
+    try:
+        apps = list(applications_col.find({}, {"_id": 0}))
+        return jsonify(apps)
+    except Exception:
+        return jsonify([])
 
 
 @app.route("/api/approve", methods=["POST"])
@@ -167,34 +161,21 @@ def get_applications():
 def approve_application():
     try:
         tracking_id = request.json.get("tracking_id")
-        with open(APPLICATIONS_FILE, "r") as f:
-            apps = json.load(f)
+        target_app = applications_col.find_one({"tracking_id": tracking_id})
 
-        target_app = next((a for a in apps if a["tracking_id"] == tracking_id), None)
         if not target_app:
             return jsonify({"success": False, "message": "Application not found"}), 404
 
-        if target_app["status"] == "Approved":
+        if target_app.get("status") == "Approved":
             return jsonify({"success": False, "message": "Already approved"}), 400
 
         # 1. Generate Ration ID
-        with open(RATION_CARDS_FILE, "r") as f:
-            current_cards = json.load(f)
-
+        last_card = cards_col.find_one(sort=[("ration_id", -1)])
         last_id = 100
-        if current_cards:
-            ids = [
-                int(k.replace("RC", ""))
-                for k in current_cards.keys()
-                if k.startswith("RC")
-            ]
-            if ids:
-                last_id = max(ids)
+        if last_card:
+            last_id = int(last_card["ration_id"].replace("RC", ""))
 
         new_id = f"RC{last_id + 1}"
-
-        # NOTE: We do NOT add to blockchain here.
-        # Blockchain is only updated when the user collects ration from the shop.
 
         # 2. Generate QR Code
         qr = qrcode.QRCode(version=1, box_size=10, border=5)
@@ -208,21 +189,21 @@ def approve_application():
         qr_path = os.path.join(qr_dir, "ration_id_qr.png")
         img.save(qr_path)
 
-        # 3. Update Application status
-        target_app["status"] = "Approved"
-        target_app["ration_id"] = new_id
-        target_app["qr_code_path"] = qr_path
+        # 3. Update Application status in MongoDB
+        applications_col.update_one(
+            {"tracking_id": tracking_id},
+            {"$set": {"status": "Approved", "ration_id": new_id, "qr_code_path": qr_path}}
+        )
 
-        # 4. Register card in ration_cards.json (stores head_name + priority for distribution validation)
-        current_cards[new_id] = {
+        # 4. Register card in MongoDB cards_col
+        cards_col.insert_one({
+            "ration_id": new_id,
             "head_name": target_app.get("head_name", target_app["full_name"]),
             "priority": target_app.get("priority", "PHH"),
-        }
-        with open(RATION_CARDS_FILE, "w") as f:
-            json.dump(current_cards, f, indent=4)
+        })
 
-        with open(APPLICATIONS_FILE, "w") as f:
-            json.dump(apps, f, indent=4)
+        # Clear validator cache
+        Validator.clear_cache()
 
         # Clear validator cache to recognise new card
         Validator.clear_cache()
@@ -326,53 +307,31 @@ def delete_application():
     try:
         data = request.json
         tracking_id = data.get("tracking_id")
-        reason = data.get(
-            "reason", "Documents are not clear or invalid information provided."
-        )
-
-        with open(APPLICATIONS_FILE, "r") as f:
-            apps = json.load(f)
-
-        # Find the target application to get user info before deleting
-        target_app = next((a for a in apps if a["tracking_id"] == tracking_id), None)
-
+        reason = data.get("reason", "Documents are not clear or invalid information provided.")
+        
+        target_app = applications_col.find_one({"tracking_id": tracking_id})
+        
         if target_app and target_app.get("email"):
             try:
-                # 1. Prepare HTML email using the premium template
+                # Send Rejection Email
                 html_body = render_template(
                     "email_rejection.html",
                     full_name=target_app["full_name"],
                     tracking_id=tracking_id,
                     reason=reason,
                 )
-
-                # 2. Prepare Plain Text version (backup)
-                plain_body = (
-                    f"Dear {target_app['full_name']},\n\n"
-                    f"Your ration card application (Tracking ID: {tracking_id}) has been rejected.\n\n"
-                    f"REASON: {reason}\n\n"
-                    f"Please visit your local office for more details.\n\n"
-                    f"Department of Food, Civil Supplies & Consumer Affairs"
-                )
-
-                # 3. Send the Email
                 msg = Message(
                     subject="❌ Ration Card Application Rejected",
                     recipients=[target_app["email"]],
                 )
-                msg.body = plain_body
+                msg.body = f"Your application {tracking_id} was rejected. Reason: {reason}"
                 msg.html = html_body
-
                 mail.send(msg)
-                print(f"[EMAIL] Premium rejection sent to {target_app['email']}")
             except Exception as mail_err:
-                print(f"[EMAIL ERROR] Could not send rejection: {mail_err}")
+                print(f"[EMAIL ERROR] {mail_err}")
 
-        # Delete the application
-        new_apps = [a for a in apps if a["tracking_id"] != tracking_id]
-        with open(APPLICATIONS_FILE, "w") as f:
-            json.dump(new_apps, f, indent=4)
-
+        # Delete from MongoDB
+        applications_col.delete_one({"tracking_id": tracking_id})
         return jsonify({"success": True})
     except Exception as e:
         return jsonify({"success": False, "message": str(e)}), 500
@@ -380,33 +339,16 @@ def delete_application():
 
 @app.route("/api/card-info/<ration_id>")
 def card_info(ration_id):
-    """Return the head_name and priority for a given ration card ID.
-    Used by the distribution form to auto-fill and lock the Card Type."""
     try:
-        if not os.path.exists(RATION_CARDS_FILE):
+        entry = cards_col.find_one({"ration_id": ration_id})
+        if not entry:
             return jsonify({"found": False}), 404
-        with open(RATION_CARDS_FILE, "r") as f:
-            cards = json.load(f)
-        if ration_id not in cards:
-            return jsonify({"found": False}), 404
-        entry = cards[ration_id]
-        if isinstance(entry, dict):
-            return jsonify(
-                {
-                    "found": True,
-                    "head_name": entry.get("head_name", ""),
-                    "priority": entry.get("priority", "PHH"),
-                }
-            )
-        else:
-            # Legacy string format — just the name, no priority stored
-            return jsonify(
-                {
-                    "found": True,
-                    "head_name": entry,
-                    "priority": None,  # unknown, don't lock
-                }
-            )
+        
+        return jsonify({
+            "found": True,
+            "head_name": entry.get("head_name", ""),
+            "priority": entry.get("priority", "PHH"),
+        })
     except Exception as e:
         return jsonify({"found": False, "error": str(e)}), 500
 
@@ -423,32 +365,25 @@ def status_page():
 
 @app.route("/api/status/<tracking_id>")
 def application_status(tracking_id):
-    """Citizen-facing: return status of an application by tracking ID."""
     try:
-        if not os.path.exists(APPLICATIONS_FILE):
-            return jsonify({"found": False}), 404
-        with open(APPLICATIONS_FILE, "r") as f:
-            apps = json.load(f)
-        target = next(
-            (a for a in apps if a["tracking_id"] == tracking_id.upper()), None
-        )
+        target = applications_col.find_one({"tracking_id": tracking_id.upper()})
         if not target:
             return jsonify({"found": False}), 404
+        
         qr_url = None
         if target.get("status") == "Approved" and target.get("qr_code_path"):
             qr_url = "/" + target["qr_code_path"].replace("\\", "/")
-        return jsonify(
-            {
-                "found": True,
-                "full_name": target.get("full_name", ""),
-                "tracking_id": target["tracking_id"],
-                "status": target.get("status", "Pending"),
-                "timestamp": target.get("timestamp", ""),
-                "priority": target.get("priority", "PHH"),
-                "ration_id": target.get("ration_id"),
-                "qr_url": qr_url,
-            }
-        )
+            
+        return jsonify({
+            "found": True,
+            "full_name": target.get("full_name", ""),
+            "tracking_id": target["tracking_id"],
+            "status": target.get("status", "Pending"),
+            "timestamp": target.get("timestamp", ""),
+            "priority": target.get("priority", "PHH"),
+            "ration_id": target.get("ration_id"),
+            "qr_url": qr_url,
+        })
     except Exception as e:
         return jsonify({"found": False, "error": str(e)}), 500
 
@@ -539,10 +474,7 @@ def get_stats():
             total_wheat += items.get("wheat_kg", 0)
             total_sugar += items.get("sugar_kg", 0)
 
-    total_cards = 0
-    if os.path.exists(RATION_CARDS_FILE):
-        with open(RATION_CARDS_FILE, "r") as f:
-            total_cards = len(json.load(f))
+    total_cards = cards_col.count_documents({})
 
     return jsonify(
         {
@@ -651,14 +583,14 @@ def get_config():
 
 @app.route("/api/config", methods=["GET", "POST"])
 def handle_config():
-    config = get_config()
     if request.method == "POST":
         data = request.json
-        config["shop_id"] = data.get("shop_id", config["shop_id"])
-        with open(CONFIG_FILE, "w") as f:
-            json.dump(config, f, indent=4)
-        return jsonify({"success": True, "shop_id": config["shop_id"]})
-    return jsonify(config)
+        shop_id = data.get("shop_id", "FPS-9988")
+        config_col.update_one({}, {"$set": {"shop_id": shop_id}}, upsert=True)
+        return jsonify({"success": True, "shop_id": shop_id})
+    
+    config = config_col.find_one({}, {"_id": 0})
+    return jsonify(config or {"shop_id": "FPS-9988"})
 
 
 @app.route("/logout")

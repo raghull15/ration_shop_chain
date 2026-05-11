@@ -5,3 +5,5 @@ matplotlib
 pillow
 gunicorn
 python-dotenv
+pymongo
+dnspython
