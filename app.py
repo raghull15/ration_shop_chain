@@ -202,6 +202,12 @@ def approve_application():
             "priority": target_app.get("priority", "PHH"),
         })
 
+        # 5. Record the Issuance on the Blockchain
+        ration_manager.issue_ration_card(
+            new_id, 
+            target_app.get("head_name", target_app["full_name"])
+        )
+
         # Clear validator cache
         Validator.clear_cache()
 
