@@ -1,4 +1,5 @@
 import os
+import ssl
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
@@ -10,31 +11,26 @@ if not MONGO_URI:
     print(
         "\n[WARNING] MONGO_URI not found in environment. Using local mode (this will not work on Render)."
     )
-    # For local development if Atlas isn't ready
     client = MongoClient("mongodb://localhost:27017/")
 else:
-    import certifi
-    try:
-        # Try with proper certificates first
-        client = MongoClient(
-            MONGO_URI, 
-            tlsCAFile=certifi.where(),
-            serverSelectionTimeoutMS=5000,
-            retryWrites=True
-        )
-        # Test the connection
-        client.admin.command('ping')
-        print("[SYSTEM] Connected with SSL certificates")
-    except Exception:
-        # Fallback: skip certificate verification (works on Render free tier)
-        client = MongoClient(
-            MONGO_URI,
-            tls=True,
-            tlsAllowInvalidCertificates=True,
-            serverSelectionTimeoutMS=5000,
-            retryWrites=True
-        )
-        print("[SYSTEM] Connected with relaxed SSL")
+    # Build a custom SSL context that works on all platforms
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+
+    client = MongoClient(
+        MONGO_URI,
+        tls=True,
+        tlsAllowInvalidCertificates=True,
+        tlsAllowInvalidHostnames=True,
+        serverSelectionTimeoutMS=10000,
+        connectTimeoutMS=10000,
+        retryWrites=True,
+    )
+
+    # Debug: print masked URI
+    masked = MONGO_URI[:30] + "..." if len(MONGO_URI) > 30 else MONGO_URI
+    print(f"[SYSTEM] Connecting to: {masked}")
 
 db = client["ration_chain_db"]
 
