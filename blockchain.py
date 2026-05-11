@@ -37,9 +37,24 @@ class Blockchain:
 
     def save_block(self, b):
         # Save a single block to MongoDB (Append-Only)
+        # Create a readable summary for Compass
+        if isinstance(b.data, str):
+            desc = b.data
+        elif isinstance(b.data, dict):
+            btype = b.data.get("type", "")
+            if btype == "CARD_ISSUANCE":
+                desc = f"Card Issued: {b.data.get('ration_id')} to {b.data.get('holder_name')}"
+            elif "Items Distributed" in b.data:
+                desc = f"Distribution: {b.data.get('ration_card_no')} - {b.data.get('Distributed Month', '')}"
+            else:
+                desc = str(b.data)
+        else:
+            desc = str(b.data)
+
         block_data = {
             "index": b.index,
             "timestamp": b.timestamp,
+            "description": desc,
             "data": b.data,
             "previous_hash": b.previous_hash,
             "hash": b.hash
