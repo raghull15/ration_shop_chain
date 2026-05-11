@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Login | RationChain Shop Portal</title>
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="shop-login-page">
+    <div class="login-card">
+        <div class="shop-icon">🏪</div>
+        <div class="portal-badge">Shop Staff Portal</div>
+        <h1>Fair Price Shop Login</h1>
+        <p class="subtitle">
+            This portal is for authorised shop staff only.<br>
+            Enter your staff access password to continue.
+        </p>
+
+        {% if error %}
+        <div class="error-box">🔒 {{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/shop_login">
+            <div class="form-group">
+                <label>Staff Access Password</label>
+                <input type="password" name="password" placeholder="••••••••" autofocus required>
+            </div>
+            <button type="submit" class="login-btn">🔓 Access Distribution Portal</button>
+        </form>
+
+        <a href="/" class="back-link">← Back to Citizen Portal</a>
+    </div>
+</body>
+
+</html>

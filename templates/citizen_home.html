@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RationChain — Citizen Portal</title>
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="citizen-home">
+
+    <!-- Main content grows to fill viewport, pushing footer down -->
+    <main class="citizen-main">
+
+        <!-- Hero -->
+        <div class="hero">
+            <div class="gov-badge">
+                🏛️ Government of India &nbsp;·&nbsp; Department of Food &amp; Civil Supplies
+            </div>
+            <h1>🌾 RationChain<br><span>Citizen Portal</span></h1>
+            <p>Apply for your ration card or track your existing application — fast, transparent, and secure on
+                blockchain.
+            </p>
+        </div>
+
+        <!-- Action Cards -->
+        <div class="cards-grid">
+            <a class="action-card apply" href="/apply">
+                <div class="card-icon">📋</div>
+                <div class="card-title">Apply for Ration Card</div>
+                <div class="card-desc">New applicants can fill the enrollment form with documents and get a tracking ID
+                    instantly.</div>
+                <div class="card-arrow">Apply Now →</div>
+            </a>
+
+            <a class="action-card track" href="/status">
+                <div class="card-icon">🔍</div>
+                <div class="card-title">Track My Application</div>
+                <div class="card-desc">Already applied? Enter your tracking ID to see the current status and download
+                    your
+                    QR code.</div>
+                <div class="card-arrow">Track Status →</div>
+            </a>
+        </div>
+
+        <!-- How it works -->
+        <div class="how-section">
+            <p class="how-title">How It Works</p>
+            <div class="steps-row">
+                <div class="step-item">
+                    <div class="step-num">1</div>
+                    <div class="step-txt">
+                        <strong>Submit Application</strong>
+                        Fill the form with your ID and family details
+                    </div>
+                </div>
+                <div class="step-sep"></div>
+                <div class="step-item">
+                    <div class="step-num">2</div>
+                    <div class="step-txt">
+                        <strong>Admin Review</strong>
+                        Government officer verifies your documents
+                    </div>
+                </div>
+                <div class="step-sep"></div>
+                <div class="step-item">
+                    <div class="step-num">3</div>
+                    <div class="step-txt">
+                        <strong>QR Code Issued</strong>
+                        Approval email with QR is sent to you
+                    </div>
+                </div>
+                <div class="step-sep"></div>
+                <div class="step-item">
+                    <div class="step-num">4</div>
+                    <div class="step-txt">
+                        <strong>Collect Ration</strong>
+                        Show QR at your nearest Fair Price Shop
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer always at the very bottom of the viewport -->
+    <footer class="footer">
+        <p style="color:var(--text-muted); font-size:12px;">© 2025 RationChain — Secure Government Distribution</p>
+        <div style="margin-top: 10px; display:flex; gap:16px; justify-content:center; font-size: 13px;">
+            <a href="/terms" style="color:var(--text-muted); text-decoration:none;">Terms &amp; Conditions</a>
+        </div>
+    </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms & Conditions | RationChain</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="terms-page">
+    <div class="terms-card">
+        <h1 style="color:white; margin:0 0 10px 0; font-size:32px;">Terms of <span
+                style="color:var(--accent-blue)">Service</span></h1>
+        <p style="color:var(--text-muted); margin-bottom:40px;">RationChain National Blockchain Registry</p>
+
+        <div class="section">
+            <h2>🛡️ Data Privacy &amp; Security</h2>
+            <p>Your personal details are stored on a decentralized blockchain and encrypted cloud storage. All data is
+                protected under the IT Act, 2000 and the Digital Personal Data Protection Act, 2023. By proceeding, you
+                consent to government identity verification and authorized data processing.</p>
+        </div>
+
+        <div class="section">
+            <h2>⛓️ Blockchain Immutability</h2>
+            <p>Once your Ration Card is approved, the record is permanently fixed on the blockchain ledger. Every ration
+                distribution event is cryptographically sealed and traceable — preventing tampering, duplication, and
+                fraud across the supply chain.</p>
+        </div>
+
+        <div class="section">
+            <h2>📜 Declaration of Correctness</h2>
+            <p>By submitting this application, you declare that all information and documents provided are genuine and
+                accurate. Providing false identity documents, forged certificates, or incorrect details is a punishable
+                offence under IPC Section 420 and the Ration Card Act.</p>
+        </div>
+
+        <div class="section">
+            <h2>✅ Eligibility Criteria</h2>
+            <p>You must be an Indian citizen and a resident of the address mentioned in this application. Each household
+                is entitled to only one ration card. Applicants holding an existing ration card in another state must
+                surrender it before applying. Income and family size criteria apply as per the National Food Security
+                Act, 2013.</p>
+        </div>
+
+        <div class="section">
+            <h2>📄 Document Authenticity</h2>
+            <p>Uploaded documents (Aadhaar, address proof, income certificate, caste/BPL certificate) must be originals
+                or certified copies. Digitally altered documents will result in immediate rejection and legal action.
+                The system performs automated document hash verification on the blockchain.</p>
+        </div>
+
+        <div class="section">
+            <h2>🖊️ Digital Signature Consent</h2>
+            <p>The canvas signature you provide during the application serves as your electronic consent. This is
+                legally valid under the Information Technology Act, 2000. You authorize RationChain and the District
+                Supply Office to use this signature for record verification purposes.</p>
+        </div>
+
+        <div class="section">
+            <h2>📦 Ration Entitlements &amp; Distribution</h2>
+            <p>Ration entitlements are determined by the card category (AAY, PHH, or General). Distribution quantities
+                are fixed by the state government and may vary. All distributions are recorded on-chain with date,
+                quantity, and shop ID. Cardholders must collect rations within the allotted monthly window.</p>
+        </div>
+
+        <div class="section">
+            <h2>⚠️ Penalties &amp; Cancellation</h2>
+            <p>Your ration card may be cancelled without notice in cases of: duplicate applications, address mismatch
+                discovered during verification, income exceeding eligibility limits, fraudulent documents, or voluntary
+                surrender. Misuse of the card may lead to blacklisting from government welfare schemes.</p>
+        </div>
+
+        <div class="section">
+            <h2>📞 Grievance Redressal</h2>
+            <p>For complaints regarding application status, distribution errors, or misuse, citizens may contact the
+                District Supply Officer (DSO) of their area or file a grievance on the National Public Grievance Portal
+                (pgportal.gov.in). Response is guaranteed within 30 working days as per mandate.</p>
+        </div>
+
+        <div class="section">
+            <h2>⚖️ Governing Law &amp; Jurisdiction</h2>
+            <p>These terms are governed by the laws of the Republic of India. Any disputes arising from the use of
+                RationChain or decisions made under this system are subject to the jurisdiction of the competent civil
+                courts of the applicant's district. The Government of India reserves the right to amend these terms
+                without prior notice.</p>
+        </div>
+
+        <div style="margin-top: 50px;">
+            <button onclick="handleClose()" class="close-btn">Accept & Return to Form</button>
+        </div>
+
+        <p style="text-align: center; color: var(--text-muted); font-size: 11px; margin-top: 30px;">
+            © 2025 National Informatics Centre • RationChain v2.1
+        </p>
+    </div>
+
+    <script>
+        function handleClose() {
+            // If opened in new tab, try to close
+            if (window.opener || window.history.length === 1) {
+                window.close();
+            }
+            // Fallback: go back or redirect
+            if (document.referrer) {
+                window.location.href = document.referrer;
+            } else {
+                window.location.href = '/apply';
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Rejected</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f7fafc; margin: 0; padding: 0; }
+        .wrapper { max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .header { background-color: #ef4444; padding: 30px; text-align: center; color: white; }
+        .header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+        .header p { margin: 5px 0 0; opacity: 0.9; font-size: 14px; }
+        .badge { display: inline-block; background: rgba(255,255,255,0.2); padding: 6px 16px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 15px; border: 1px solid rgba(255,255,255,0.3); }
+        .content { padding: 40px 30px; color: #2d3748; line-height: 1.6; }
+        .greeting { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .reason-box { background-color: #fff5f5; border-left: 4px solid #f56565; padding: 20px; border-radius: 8px; margin: 25px 0; }
+        .reason-box strong { color: #c53030; display: block; margin-bottom: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .reason-text { font-size: 15px; color: #742a2a; font-weight: 500; }
+        .info-list { font-size: 14px; color: #4a5568; margin-top: 30px; border-top: 1px solid #edf2f7; padding-top: 20px; }
+        .footer { background-color: #f8fafc; padding: 20px; text-align: center; color: #718096; font-size: 12px; border-top: 1px solid #edf2f7; }
+        .id-badge { background: #edf2f7; padding: 4px 10px; border-radius: 6px; font-family: monospace; font-weight: 600; color: #2d3748; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="header">
+            <h1>🏛️ Government of India</h1>
+            <p>Department of Food, Civil Supplies & Consumer Affairs</p>
+            <div class="badge">❌ Application Rejected</div>
+        </div>
+        <div class="content">
+            <p class="greeting">Dear <strong>{{ full_name }}</strong>,</p>
+            <p>We regret to inform you that your Ration Card application (Tracking ID: <span class="id-badge">{{ tracking_id }}</span>) has been <strong>Rejected</strong> after a formal review by the authorities.</p>
+            
+            <div class="reason-box">
+                <strong>Reason for Rejection</strong>
+                <div class="reason-text">{{ reason }}</div>
+            </div>
+
+            <p>If you believe this decision was made in error or if you wish to provide corrected documentation, please visit your nearest <strong>Food & Civil Supplies Office</strong> with your original identity proofs.</p>
+            
+            <div class="info-list">
+                <strong>What should you do next?</strong>
+                <ul style="margin-top: 10px; padding-left: 20px;">
+                    <li>Ensure all scanned documents are clear and high-resolution.</li>
+                    <li>Verify that your address details match your proof of residence.</li>
+                    <li>Submit a fresh application only after correcting the errors mentioned above.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer">
+            <strong>Department of Food, Civil Supplies & Consumer Affairs</strong><br>
+            Government of India | This is a system-generated email.<br>
+            Please do not reply to this email.
+        </div>
+    </div>
+</body>
+</html>

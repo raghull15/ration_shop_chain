@@ -1,10 +1,11 @@
 import json
 import os
+import re
 
 
 class Validator:
     STORAGE_FILE = "ration_cards.json"
-    DEFAULT_CARDS = {"1234567890": "john", "9876543210": "cena"}
+    DEFAULT_CARDS = {"RC101": "john", "RC102": "cena"}
 
     @staticmethod
     def load_cards():
@@ -21,29 +22,37 @@ class Validator:
     VALID_RATION_CARDS = None
 
     @staticmethod
+    def clear_cache():
+        Validator.VALID_RATION_CARDS = None
+
+    @staticmethod
     def is_valid_ration_card(ration_card_no, family_head):
+
+        # 1. Check Format (Must be RC followed by 3 digits)
+        if not re.match(r"^RC\d{3}$", ration_card_no):
+            print(f"❌ REJECTED: Invalid format {ration_card_no}. Must be RC###.")
+            return False
+
         if Validator.VALID_RATION_CARDS is None:
             if not os.path.exists(Validator.STORAGE_FILE):
                 Validator.VALID_RATION_CARDS = Validator.DEFAULT_CARDS.copy()
                 Validator.save_cards(Validator.VALID_RATION_CARDS)
             else:
                 Validator.VALID_RATION_CARDS = Validator.load_cards()
-            print(
-                f"✅ [SYSTEM] Card Database Active. Storage: {os.path.abspath(Validator.STORAGE_FILE)}"
-            )
 
+        # 2. Strict Check: Card MUST already exist in the database
         if ration_card_no in Validator.VALID_RATION_CARDS:
-            return (
-                Validator.VALID_RATION_CARDS[ration_card_no].lower()
-                == family_head.lower()
-            )
-        else:
-            Validator.VALID_RATION_CARDS[ration_card_no] = family_head
-            Validator.save_cards(Validator.VALID_RATION_CARDS)
-            print(
-                f"🆕 [INFO] Permanent Registration: Card {ration_card_no} -> {family_head}."
-            )
-            return True
+            entry = Validator.VALID_RATION_CARDS[ration_card_no]
+            # Support both old string format and new dict format
+            if isinstance(entry, dict):
+                stored_name = entry.get("head_name", "")
+            else:
+                stored_name = entry
+            return stored_name.lower() == family_head.lower()
+
+        # If card is not found, return False (instead of registering it)
+        print(f"❌ REJECTED: Card {ration_card_no} not found in registered database.")
+        return False
 
     @staticmethod
     def is_chain_valid(chain):

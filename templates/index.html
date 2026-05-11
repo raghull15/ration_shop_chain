@@ -43,6 +43,16 @@
         <div class="greeting">
           <h1>RationChain <span>Explorer</span></h1>
           <p>A Blockchain-based Secure Ration Distribution System</p>
+          <div style="margin-top: 15px; display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="/apply?from=shop" class="back-btn"
+              style="background: #38bdf8; color: #0f172a; text-decoration: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; display: inline-block;">
+              Registration / New Application
+            </a>
+            <a href="/status?from=shop" class="back-btn"
+              style="background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); text-decoration: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; display: inline-block;">
+              📋 Track My Application
+            </a>
+          </div>
         </div>
         <div id="integrity-badge" class="date-badge" style="color:#34d399;border-color:#34d39940;">🛡️ System Intact
         </div>
@@ -93,8 +103,20 @@
           <p>Configure shop IDs and regional parameters</p>
         </div>
       </div>
+      <div class="footer">
+        <p>© 2025 RationChain — Secure Government Distribution</p>
+        <div style="margin-top: 10px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+          <a href="/shop_logout"
+            style="color: #ef4444; text-decoration: none; font-size: 0.8rem; opacity: 0.8; transition: 0.3s;">
+            🚪 Staff Logout
+          </a>
+          <a href="/admin_login"
+            style="color: #94a3b8; text-decoration: none; font-size: 0.8rem; opacity: 0.5; transition: 0.3s;">
+            Admin Portal
+          </a>
+        </div>
+      </div>
     </div>
-    <div class="footer">© 2025 RationChain — Secure Government Distribution</div>
   </div>
 
   <div class="page" id="page-distribute">
@@ -110,19 +132,23 @@
     <div class="home-main">
       <div class="form-container">
         <div class="form-group">
-          <label>Ration Card Number</label>
-          <input type="text" id="inp-card-no" placeholder="Enter Card No (e.g. RC101)">
+          <label>Ration Card Number (Format: RC###)</label>
+          <input type="text" id="inp-card-no" placeholder="e.g. RC101" pattern="RC\d{3}"
+            title="Must be RC followed by 3 digits" oninput="onCardNumberInput(this.value)">
+          <div id="card-lookup-status" style="margin-top:8px; font-size:12px; display:none;"></div>
         </div>
         <div class="form-group">
           <label>Family Head Name</label>
           <input type="text" id="inp-family-head" placeholder="Full Name">
         </div>
         <div class="form-group">
-          <label>Card Type</label>
+          <label>Card Type <span id="card-type-lock-badge"
+              style="display:none; background:#10b98120; color:#10b981; border:1px solid #10b98140; border-radius:20px; padding:2px 10px; font-size:10px; font-weight:700; margin-left:8px;">🔒
+              LOCKED FROM APPLICATION</span></label>
           <select id="inp-card-type">
-            <option value="Priority">Priority (PHH)</option>
-            <option value="Antyodaya">Antyodaya (AAY)</option>
-            <option value="Non-Priority">Non-Priority (NPHH)</option>
+            <option value="PHH">Priority (PHH)</option>
+            <option value="AAY">Antyodaya (AAY)</option>
+            <option value="NPHH">Non-Priority (NPHH)</option>
           </select>
         </div>
         <div class="form-row">
@@ -161,8 +187,15 @@
         <div id="integrity-text" style="font-size:12px; color:#34d399;">Valid Chain ✓</div>
       </div>
     </div>
-    <div id="blockchain-list" class="blockchain-list">
-      <!-- Blocks will be loaded here -->
+    <div class="home-main">
+      <!-- Blockchain Search Bar -->
+      <input type="text" id="blockchain-search" placeholder="🔍 Search by RC Number (e.g. RC101) or Family Head Name..."
+        oninput="filterBlockchain(this.value)" onfocus="this.style.borderColor='#38bdf8'"
+        onblur="this.style.borderColor='rgba(255,255,255,0.1)'"
+        style="width:100%; padding:12px 18px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:14px; color:white; font-family:inherit; font-size:14px; outline:none; box-sizing:border-box; transition:0.2s; margin-bottom:16px;">
+      <div id="blockchain-list" class="blockchain-list">
+        <!-- Blocks will be loaded here -->
+      </div>
     </div>
   </div>
 
@@ -424,6 +457,8 @@
         showToast("Synchronized with Blockchain");
       }
 
+      let allBlocks = [];
+
       async function loadBlockchain() {
         const list = document.getElementById('blockchain-list');
         list.innerHTML = '<div style="text-align:center; padding:40px; color:#555;">Loading chain...</div>';
@@ -431,17 +466,48 @@
         try {
           const res = await fetch('/api/blockchain');
           const data = await res.json();
-          list.innerHTML = '';
+          allBlocks = data.chain || [];
+          renderBlockCards([...allBlocks].reverse());
 
-          data.chain.reverse().forEach(block => {
-            const card = document.createElement('div');
-            card.className = 'block-card' + (block.is_valid ? '' : ' tampered');
+          document.getElementById('integrity-text').innerText = data.is_valid ? 'Valid Chain ✓' : 'INVALID CHAIN ✗';
+          document.getElementById('integrity-text').style.color = data.is_valid ? '#34d399' : '#ef4444';
 
-            let dataHtml = '';
-            if (typeof block.data === 'string') {
-              dataHtml = `<div class="block-data">${block.data}</div>`;
-            } else {
-              dataHtml = `
+        } catch (e) {
+          list.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Failed to load blockchain.</div>';
+        }
+      }
+
+      function filterBlockchain(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) { renderBlockCards([...allBlocks].reverse()); return; }
+        const filtered = allBlocks.filter(block => {
+          if (typeof block.data === 'string') return false;
+          return (
+            (block.data.ration_card_no || '').toLowerCase().includes(q) ||
+            (block.data.family_head || '').toLowerCase().includes(q)
+          );
+        });
+        renderBlockCards([...filtered].reverse());
+      }
+
+      function renderBlockCards(blocks) {
+        const list = document.getElementById('blockchain-list');
+        list.innerHTML = '';
+
+        if (!blocks || blocks.length === 0) {
+          list.innerHTML = '<div style="text-align:center; padding:40px; color:#555;">No matching blocks found.</div>';
+          return;
+        }
+
+        blocks.forEach(block => {
+          const card = document.createElement('div');
+          card.className = 'block-card' + (block.is_valid ? '' : ' tampered');
+
+          let dataHtml = '';
+          if (typeof block.data === 'string') {
+            dataHtml = `<div class="block-data">${block.data}</div>`;
+          } else {
+            dataHtml = `
                     <div class="block-data">
                         <strong>Card:</strong> ${block.data.ration_card_no} <span class="card-type-badge">${block.data.card_type}</span> | 
                         <strong>Head:</strong> ${block.data.family_head} <br>
@@ -451,9 +517,9 @@
                         <strong>Month:</strong> ${block.data["Distributed Month"]}
                     </div>
                 `;
-            }
+          }
 
-            card.innerHTML = `
+          card.innerHTML = `
                 <div class="block-header">
                     <div class="block-index">
                       Block #${block.index}
@@ -465,15 +531,8 @@
                 <div class="block-hash"><span>Previous Hash</span>${block.previous_hash}</div>
                 <div class="block-hash" style="margin-top:8px;"><span>Block Hash</span>${block.hash}</div>
             `;
-            list.appendChild(card);
-          });
-
-          document.getElementById('integrity-text').innerText = data.is_valid ? 'Valid Chain ✓' : 'INVALID CHAIN ✗';
-          document.getElementById('integrity-text').style.color = data.is_valid ? '#34d399' : '#ef4444';
-
-        } catch (e) {
-          list.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Failed to load blockchain.</div>';
-        }
+          list.appendChild(card);
+        });
       }
 
       async function submitDistribution() {
@@ -506,8 +565,10 @@
           if (result.success) {
             alert(result.message);
             showPage('blockchain');
+            // Reset distribution form
             document.getElementById('inp-card-no').value = '';
             document.getElementById('inp-family-head').value = '';
+            resetCardTypeLock();
           } else {
             alert("Error: " + result.message);
           }
@@ -516,6 +577,78 @@
         } finally {
           document.getElementById('loading-overlay').style.display = 'none';
         }
+      }
+
+      // --- Card Type Auto-lock Logic ---
+      let cardLookupTimer = null;
+
+      function onCardNumberInput(val) {
+        clearTimeout(cardLookupTimer);
+        const statusEl = document.getElementById('card-lookup-status');
+        const badge = document.getElementById('card-type-lock-badge');
+        const select = document.getElementById('inp-card-type');
+
+        // Reset lock whenever the field changes
+        resetCardTypeLock();
+
+        const cleaned = val.trim().toUpperCase();
+        if (!/^RC\d{3}$/.test(cleaned)) {
+          statusEl.style.display = 'none';
+          return;
+        }
+
+        // Show loading
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#94a3b8';
+        statusEl.innerText = '🔍 Looking up card...';
+
+        // Debounce 400ms so we don't spam on every keystroke
+        cardLookupTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`/api/card-info/${cleaned}`);
+            if (!res.ok) {
+              statusEl.style.color = '#ef4444';
+              statusEl.innerText = '❌ Card not found in system.';
+              return;
+            }
+            const data = await res.json();
+            if (!data.found) {
+              statusEl.style.color = '#ef4444';
+              statusEl.innerText = '❌ Card not found in system.';
+              return;
+            }
+
+            // Card found — show head name hint
+            statusEl.style.color = '#10b981';
+            statusEl.innerText = `✅ Card found — Head of Family: ${data.head_name}`;
+            // Auto-fill the Family Head Name input
+            document.getElementById('inp-family-head').value = data.head_name;
+
+            // Lock card type if priority is known
+            if (data.priority) {
+              // Map priority code to select option value
+              const priorityMap = { 'PHH': 'PHH', 'AAY': 'AAY', 'NPHH': 'NPHH' };
+              const optionVal = priorityMap[data.priority] || 'PHH';
+              select.value = optionVal;
+              select.disabled = true;
+              select.style.opacity = '0.7';
+              select.style.cursor = 'not-allowed';
+              badge.style.display = 'inline-block';
+            }
+          } catch (e) {
+            statusEl.style.color = '#ef4444';
+            statusEl.innerText = '⚠️ Lookup failed. Proceed manually.';
+          }
+        }, 400);
+      }
+
+      function resetCardTypeLock() {
+        const select = document.getElementById('inp-card-type');
+        const badge = document.getElementById('card-type-lock-badge');
+        select.disabled = false;
+        select.style.opacity = '1';
+        select.style.cursor = 'pointer';
+        badge.style.display = 'none';
       }
 
       async function loadInitialConfig() {
@@ -534,6 +667,9 @@
           }
         });
       }
+      // Auto-refresh stats every 5 seconds for "live" updates
+      setInterval(refreshStats, 5000);
+
       refreshStats();
       loadInitialConfig();
     </script>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ration Card Approved</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', _external=True) }}">
+</head>
+
+<body class="email-body">
+    <div class="email-wrapper">
+        <div class="email-header">
+            <h1>🏛️ Government of India</h1>
+            <p>Department of Food, Civil Supplies &amp; Consumer Affairs</p>
+            <div class="email-badge">✅ Application Approved</div>
+        </div>
+
+        <div class="email-content">
+            <p class="email-greeting">Dear <strong>{{ full_name }}</strong>,</p>
+            <p style="font-size:15px;line-height:1.7;">
+                We are pleased to inform you that your Ration Card application has been
+                <strong style="color:#28a745;">APPROVED</strong>. Your official Ration Card QR Code
+                is attached to this email. Please present it at any authorised ration shop to
+                collect your monthly entitlements.
+            </p>
+
+            <div class="email-card-box">
+                <h2>📋 Ration Card Details</h2>
+                <table class="email-table">
+                    <tr>
+                        <td>Ration Card ID</td>
+                        <td>{{ ration_id }}</td>
+                    </tr>
+                    <tr>
+                        <td>Applicant Name</td>
+                        <td>{{ full_name }}</td>
+                    </tr>
+                    <tr>
+                        <td>Head of Family</td>
+                        <td>{{ head_name }}</td>
+                    </tr>
+                    <tr>
+                        <td>Category</td>
+                        <td>{{ category }}</td>
+                    </tr>
+                    <tr>
+                        <td>Address</td>
+                        <td>{{ address }}, {{ city }}</td>
+                    </tr>
+                    <tr>
+                        <td>District</td>
+                        <td>{{ district }}</td>
+                    </tr>
+                    <tr>
+                        <td>State</td>
+                        <td>{{ state }}</td>
+                    </tr>
+                    <tr>
+                        <td>Tracking ID</td>
+                        <td>{{ tracking_id }}</td>
+                    </tr>
+                    <tr>
+                        <td>Approval Date</td>
+                        <td>{{ approval_date }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="email-qr-section">
+                <img src="cid:qr_code_image" alt="Ration Card QR Code" />
+                <p style="font-size: 12px; color: #718096; margin-top: 10px;">Scan this QR code at your nearest
+                    authorised ration shop</p>
+            </div>
+
+            <div class="email-info-box">
+                <strong>📍 Important Instructions:</strong><br />
+                &bull; Present this QR code or print it out at the ration shop.<br />
+                &bull; The family head name must match during verification.<br />
+                &bull; Ration can be collected only <strong>once per month</strong>.<br />
+                &bull; Keep your Ration Card ID (<strong>{{ ration_id }}</strong>) safe for future use.
+            </div>
+        </div>
+
+        <div class="email-footer">
+            <strong>Department of Food, Civil Supplies &amp; Consumer Affairs</strong><br />
+            Government of India &nbsp;|&nbsp; This is a system-generated email.<br />
+            Please do not reply to this email.
+        </div>
+    </div>
+</body>
+
+</html>

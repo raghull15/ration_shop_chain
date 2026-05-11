@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | RationChain</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-page">
+    <div class="admin-sidebar">
+        <div>
+            <h2 style="color: var(--accent-blue); font-size: 20px; font-weight: 700; margin:0;">RationChain <span
+                    style="color:white">Admin</span></h2>
+        </div>
+        <a href="/logout" style="color: #ef4444; text-decoration: none; font-weight: 600; font-size: 14px;">Logout</a>
+        <nav style="display:flex; flex-direction:column; gap:10px; margin-top:20px;">
+            <div
+                style="padding: 12px 18px; background: rgba(56, 189, 248, 0.1); border-radius: 12px; color: var(--accent-blue); font-weight: 600;">
+                📝 Applications
+            </div>
+        </nav>
+    </div>
+
+    <div class="admin-main">
+        <h1 style="font-size: 24px; margin-bottom: 15px;">Applicant Verification</h1>
+
+        <!-- Search + Count Badges -->
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:20px; flex-wrap:wrap;">
+            <input type="text" id="search-input" placeholder="🔍 Search by Tracking ID or Name..."
+                oninput="filterApplications(this.value)" onfocus="this.style.borderColor='var(--accent-blue)'"
+                onblur="this.style.borderColor='var(--border-color)'"
+                style="flex:1; min-width:220px; padding:12px 16px; background:rgba(255,255,255,0.05); border:1px solid var(--border-color); border-radius:12px; color:white; font-family:inherit; font-size:14px; outline:none; transition:0.2s;">
+            <div style="display:flex; gap:8px; flex-shrink:0;">
+                <span id="badge-pending"
+                    style="padding:6px 14px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(234,179,8,0.1); color:#eab308; border:1px solid rgba(234,179,8,0.2);">0
+                    Pending</span>
+                <span id="badge-approved"
+                    style="padding:6px 14px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.2);">0
+                    Approved</span>
+            </div>
+        </div>
+
+        <div id="application-list">
+            <p style="color: var(--text-muted);">Syncing with server...</p>
+        </div>
+
+        <!-- Admin Footer -->
+        <div class="footer" style="margin-top: auto;">
+            <p style="color:var(--text-muted); font-size:12px;">© 2025 RationChain — Admin Portal</p>
+            <div style="margin-top: 8px; display:flex; gap:16px; justify-content:center; font-size: 13px;">
+                <a href="/" style="color:var(--text-muted); text-decoration:none;">Citizen Home</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="viewModal" class="modal" onclick="if(event.target==this) closeModal()">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 id="modal-title" style="color: var(--accent-blue); margin:0; font-size:20px;">Review Details</h2>
+                <button class="btn-action" style="background:transparent; color: var(--text-muted); padding:5px 10px;"
+                    onclick="closeModal()">✕ Close</button>
+            </div>
+
+            <div id="details-view" class="details-grid"></div>
+
+            <h3 style="font-size: 12px; color: var(--text-muted); text-transform:uppercase; margin-top:30px;">Documents
+            </h3>
+            <div class="doc-grid" id="docs-view"></div>
+
+            <div id="action-area"
+                style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-action btn-view"
+                    style="flex:1; min-width:180px; background:var(--accent-gold); color:#000;" onclick="approveApp()">✅
+                    Approve Application</button>
+                <button class="btn-action" style="background:#ef444420; color:#ef4444;"
+                    onclick="rejectApp()">Reject</button>
+            </div>
+            <div id="status-badge-locked"
+                style="display:none; margin-top:20px; padding:15px; border-radius:12px; background:rgba(16, 185, 129, 0.1); color:#10b981; border:1px solid rgba(16, 185, 129, 0.2); text-align:center; font-weight:600;">
+                ✅ Approved — QR Code Sent via Email
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentApp = null;
+        let allApps = [];
+
+        async function loadApplications() {
+            const list = document.getElementById('application-list');
+            try {
+                const res = await fetch('/api/applications');
+                const fetched = await res.json();
+                allApps = fetched || [];
+                updateBadges(allApps);
+                if (allApps.length === 0) {
+                    list.innerHTML = '<div style="background:var(--bg-card); padding:40px; border-radius:20px; text-align:center; color:var(--text-muted);">No applications in system.</div>';
+                    return;
+                }
+                renderApplicationCards([...allApps].reverse());
+            } catch (e) {
+                list.innerHTML = '<p style="color:#ef4444;">Connection failed.</p>';
+            }
+        }
+
+        function updateBadges(apps) {
+            const pending = apps.filter(a => a.status !== 'Approved').length;
+            const approved = apps.filter(a => a.status === 'Approved').length;
+            document.getElementById('badge-pending').innerText = `${pending} Pending`;
+            document.getElementById('badge-approved').innerText = `${approved} Approved`;
+        }
+
+        function filterApplications(query) {
+            const q = query.trim().toLowerCase();
+            const filtered = q
+                ? allApps.filter(app =>
+                    app.tracking_id.toLowerCase().includes(q) ||
+                    app.full_name.toLowerCase().includes(q)
+                )
+                : allApps;
+            renderApplicationCards([...filtered].reverse());
+        }
+
+        function renderApplicationCards(apps) {
+            const list = document.getElementById('application-list');
+            if (!apps || apps.length === 0) {
+                list.innerHTML = '<div style="background:var(--bg-card); padding:40px; border-radius:20px; text-align:center; color:var(--text-muted);">No matching applications found.</div>';
+                return;
+            }
+            list.innerHTML = '';
+            apps.forEach(app => {
+                const card = document.createElement('div');
+                card.className = 'app-card';
+                card.innerHTML = `
+                    <div class="app-info">
+                        <h3>${app.full_name}</h3>
+                        <p>${app.district || 'Location N/A'} | ${app.tracking_id}</p>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <span class="badge badge-${app.status.toLowerCase()}">${app.status}</span>
+                        <button class="btn-action btn-view" style="margin-left:12px; padding:8px 15px;" onclick='viewDetails(${JSON.stringify(app)})'>Review</button>
+                        <button class="btn-delete" onclick="deleteApp('${app.tracking_id}')">🗑️</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function viewDetails(app) {
+            currentApp = app;
+            document.getElementById('viewModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            const taluk = app.taluk || 'N/A';
+            const district = app.district || 'N/A';
+            const city = app.city || 'N/A';
+            const state = app.state || 'N/A';
+            const address = app.address || 'N/A';
+
+            document.getElementById('details-view').innerHTML = `
+                <div class="detail-item"><strong>Head of Family</strong><span>${app.head_name || 'N/A'}</span></div>
+                <div class="detail-item"><strong>Priority</strong><span style="color:var(--accent-gold); font-weight:600;">${app.priority || 'PHH'}</span></div>
+                <div class="detail-item"><strong>Age / Gender</strong><span>${app.age} / ${app.gender}</span></div>
+                <div class="detail-item"><strong>Email Address</strong><span>${app.email}</span></div>
+                <div class="detail-item"><strong>Identity Number</strong><span>${app.id_number} (${app.id_type})</span></div>
+                <div class="detail-item"><strong>Residence Area</strong><span>${taluk}, ${district}</span></div>
+                <div class="detail-item"><strong>City / State</strong><span>${city}, ${state}</span></div>
+                <div class="detail-item" style="grid-column: 1 / -1;"><strong>Detailed Address</strong><span>${address}</span></div>
+            `;
+
+            if (app.status === 'Approved') {
+                document.getElementById('action-area').style.display = 'none';
+                document.getElementById('status-badge-locked').style.display = 'block';
+            } else {
+                document.getElementById('action-area').style.display = 'flex';
+                document.getElementById('status-badge-locked').style.display = 'none';
+            }
+
+            let docsHtml = '';
+            const docs = [
+                { label: 'Applicant Photo', key: 'user_photo' },
+                { label: 'ID Front', key: 'id_front' },
+                { label: 'ID Back', key: 'id_back' },
+                { label: 'Signature', key: 'canvas_signature' }
+            ];
+            docs.forEach(doc => {
+                if (app[doc.key]) {
+                    docsHtml += `
+                        <div class="doc-item">
+                            <p>${doc.label}</p>
+                            <img class="doc-img" src="/${app[doc.key]}" onclick="window.open('/${app[doc.key]}')" style="${doc.key === 'canvas_signature' ? 'background:white' : ''}">
+                        </div>`;
+                }
+            });
+            document.getElementById('docs-view').innerHTML = docsHtml;
+        }
+
+        function closeModal() {
+            document.getElementById('viewModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        async function approveApp() {
+            if (!confirm("Approve this application? A QR code will be generated and sent to the applicant's email.")) return;
+
+            const res = await fetch('/api/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tracking_id: currentApp.tracking_id })
+            });
+            const result = await res.json();
+            if (result.success) {
+                let msg = `✅ Application Approved!\nRation ID: ${result.ration_id}`;
+                if (result.mail_status === 'sent') msg += "\n\n📧 QR code emailed to applicant successfully.";
+                else msg += "\n\nEmail skipped. Check server terminal for preview.";
+                alert(msg);
+                closeModal();
+                loadApplications();
+            } else {
+                alert("Error: " + result.message);
+            }
+        }
+
+        async function deleteApp(tid) {
+            const reasons = [
+                "Documents are blurry or unreadable.",
+                "Invalid ID proof provided.",
+                "Address does not match records.",
+                "Duplicate application found.",
+                "Custom Reason"
+            ];
+            
+            let message = "Select a reason for rejection:\n";
+            reasons.forEach((r, i) => message += `${i + 1}. ${r}\n`);
+            
+            const choice = prompt(message, "1");
+            if (choice === null) return; // Cancelled
+            
+            let finalReason = "";
+            const idx = parseInt(choice) - 1;
+            
+            if (idx >= 0 && idx < reasons.length - 1) {
+                finalReason = reasons[idx];
+            } else {
+                finalReason = prompt("Enter custom reason:", "Information provided is invalid.");
+                if (finalReason === null) return;
+            }
+
+            const res = await fetch('/api/applications/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tracking_id: tid, reason: finalReason })
+            });
+            const result = await res.json();
+            if(result.success) {
+                alert("Application rejected and email sent.");
+            }
+            loadApplications();
+        }
+
+        async function rejectApp() {
+            await deleteApp(currentApp.tracking_id);
+            closeModal();
+        }
+
+        loadApplications();
+    </script>
+</body>
+
+</html>

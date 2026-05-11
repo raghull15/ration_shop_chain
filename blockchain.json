@@ -5,41 +5,5 @@
         "data": "Ration System Genesis Block",
         "previous_hash": "0",
         "hash": "dfde281c33adc7fa82b78268e24dc8f9b9cc2a11fccf501e343a87b61c9c50d9"
-    },
-    {
-        "index": 1,
-        "timestamp": 1771944516.1498857,
-        "data": {
-            "ration_card_no": "1234567899",
-            "family_head": "raghul",
-            "card_type": "Priority",
-            "Items Distributed": {
-                "rice_kg": 5,
-                "wheat_kg": 3,
-                "sugar_kg": 1
-            },
-            "Ration_Shop_ID": "FPS-9988",
-            "Distributed Month": "February 2026"
-        },
-        "previous_hash": "dfde281c33adc7fa82b78268e24dc8f9b9cc2a11fccf501e343a87b61c9c50d9",
-        "hash": "c057e7e1d05790a92cbfe4b038cbebc808d4b8f2ef1c11a009b663a1bd29e7df"
-    },
-    {
-        "index": 2,
-        "timestamp": 1771944785.7687347,
-        "data": {
-            "ration_card_no": "1234567898",
-            "family_head": "kumar",
-            "card_type": "Priority",
-            "Items Distributed": {
-                "rice_kg": 5,
-                "wheat_kg": 3,
-                "sugar_kg": 1
-            },
-            "Ration_Shop_ID": "FPS-9988",
-            "Distributed Month": "February 2026"
-        },
-        "previous_hash": "c057e7e1d05790a92cbfe4b038cbebc808d4b8f2ef1c11a009b663a1bd29e7df",
-        "hash": "d3c5bd79156d6d81ac66d680cc5169c578d23ce1e0d08af45d630197fa665e44"
     }
 ]

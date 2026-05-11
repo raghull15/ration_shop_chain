@@ -1,0 +1,7 @@
+flask
+flask-mail
+qrcode
+matplotlib
+pillow
+gunicorn
+python-dotenv

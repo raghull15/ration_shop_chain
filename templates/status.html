@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Application | RationChain</title>
+    <link rel="icon" href="data:,">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="status-page">
+    <div class="status-container">
+
+        <!-- Header -->
+        <header style="text-align:center; margin-bottom:28px;">
+            <a href="{{ back_url|default('/') }}" class="back-home-link">← Back</a>
+            <h1 style="color:white; font-size:26px; margin:12px 0 6px;">
+                Track Your <span style="color:var(--accent-blue);">Application</span>
+            </h1>
+            <p style="color:var(--text-muted); font-size:14px; line-height:1.6;">
+                Enter your Tracking ID to check the status of your ration card application
+            </p>
+        </header>
+
+        <!-- Search box -->
+        <div class="glass-card">
+            <label
+                style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px; margin-bottom:12px;">
+                Your Application Tracking ID
+            </label>
+            <div class="search-row">
+                <input type="text" id="track-input" placeholder="e.g. APP-A1B2C3D4" maxlength="20"
+                    oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter') checkStatus()">
+                <button class="search-btn" id="track-btn" onclick="checkStatus()">🔍 Track</button>
+            </div>
+            <p style="font-size:12px; color:#475569; margin-top:10px;">
+                💡 Your Tracking ID was shown after form submission (format: APP-XXXXXXXX)
+            </p>
+        </div>
+
+        <!-- Result area -->
+        <div id="result-area" style="display:none;"></div>
+
+        <!-- Not found -->
+        <div id="not-found" class="glass-card" style="display:none;">
+            <div class="not-found-box">
+                <div class="icon">🔎</div>
+                <h3>Application Not Found</h3>
+                <p style="font-size:14px; line-height:1.7;">
+                    No application found with this Tracking ID.<br>
+                    Please double-check and try again.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer always at very bottom -->
+    <footer class="footer">
+        <p style="color:var(--text-muted); font-size:12px;">© 2025 RationChain — Secure Government Distribution</p>
+        <div style="margin-top: 10px; display:flex; gap:16px; justify-content:center; font-size: 13px;">
+            <a href="/terms" style="color:var(--text-muted); text-decoration:none;">Terms &amp; Conditions</a>
+        </div>
+    </footer>
+
+    <script>
+        let pollingInterval = null;
+
+        async function checkStatus(isAuto = false) {
+            const tid = document.getElementById('track-input').value.trim().toUpperCase();
+            if (!tid) {
+                if (!isAuto) alert('Please enter your Tracking ID');
+                return;
+            }
+
+            if (!isAuto) {
+                const btn = document.getElementById('track-btn');
+                btn.disabled = true;
+                btn.innerText = 'Looking up...';
+                document.getElementById('result-area').style.display = 'none';
+                document.getElementById('not-found').style.display = 'none';
+            }
+
+            try {
+                const res = await fetch(`/api/status/${tid}`);
+                const data = await res.json();
+
+                if (!data.found) {
+                    if (!isAuto) document.getElementById('not-found').style.display = 'block';
+                } else {
+                    renderResult(data);
+                    document.getElementById('result-area').style.display = 'block';
+                    if (!isAuto) {
+                        document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+
+                    // Start polling if still pending
+                    if (data.status !== 'Approved') {
+                        if (!pollingInterval) {
+                            pollingInterval = setInterval(() => checkStatus(true), 10000);
+                        }
+                    } else {
+                        // Stop polling if approved
+                        clearInterval(pollingInterval);
+                        pollingInterval = null;
+                    }
+                }
+            } catch (e) {
+                if (!isAuto) alert('Connection error. Please try again.');
+            } finally {
+                if (!isAuto) {
+                    const btn = document.getElementById('track-btn');
+                    btn.disabled = false;
+                    btn.innerText = '🔍 Track';
+                }
+            }
+        }
+
+        function renderResult(data) {
+            const isApproved = data.status === 'Approved';
+
+            // ── Progress bar ──
+            const progressHTML = `
+        <div class="progress-track">
+          <div class="step-node">
+            <div class="step-circle done">✓</div>
+            <div class="step-label">Submitted</div>
+          </div>
+          <div class="step-connector done"></div>
+          <div class="step-node">
+            <div class="step-circle ${isApproved ? 'done' : 'active'}">
+              ${isApproved ? '✓' : '⏳'}
+            </div>
+            <div class="step-label">Under Review</div>
+          </div>
+          <div class="step-connector ${isApproved ? 'done' : ''}"></div>
+          <div class="step-node">
+            <div class="step-circle ${isApproved ? 'done' : ''}">
+              ${isApproved ? '✓' : '3'}
+            </div>
+            <div class="step-label">Approved</div>
+          </div>
+        </div>
+      `;
+
+            // ── Details ──
+            const detailsHTML = `
+        <div class="detail-grid">
+          <div class="detail-box"><strong>Applicant Name</strong><span>${data.full_name}</span></div>
+          <div class="detail-box ${isApproved ? 'approved-box' : ''}">
+            <strong>Status</strong>
+            <span>${isApproved ? '✅ Approved' : '⏳ Under Review'}</span>
+          </div>
+          <div class="detail-box"><strong>Card Priority</strong><span>${data.priority || 'PHH'}</span></div>
+          <div class="detail-box"><strong>Applied On</strong><span>${data.timestamp || 'N/A'}</span></div>
+          ${isApproved ? `
+            <div class="detail-box gold-box" style="grid-column: 1 / -1;">
+              <strong>Ration Card ID (Approved)</strong>
+              <span>${data.ration_id}</span>
+            </div>` : ''}
+        </div>
+      `;
+
+            // ── QR Section (only if approved + QR exists) ──
+            let qrHTML = '';
+            if (isApproved && data.qr_url) {
+                qrHTML = `
+          <div class="qr-section">
+            <p style="color:var(--accent-blue); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:1px; margin-bottom:18px;">
+              Your Ration Card QR Code
+            </p>
+            <img src="${data.qr_url}" alt="Ration Card QR Code">
+            <br>
+            <a href="${data.qr_url}" download="RationCard_${data.ration_id}.png" class="download-btn">
+              ⬇️ Download QR Code
+            </a>
+            <p style="color:var(--text-muted); font-size:12px; margin-top:14px; line-height:1.6;">
+              Present this QR code at your nearest authorised ration shop.<br>
+              Keep your Ration Card ID <strong style="color:white;">${data.ration_id}</strong> safe.
+            </p>
+          </div>
+        `;
+            } else if (isApproved && !data.qr_url) {
+                qrHTML = `
+          <div class="qr-section">
+            <p style="color:#fbbf24;">📧 QR code was sent to your registered email. Check your inbox.</p>
+          </div>
+        `;
+            }
+
+            // ── Status header tag ──
+            const statusTag = isApproved
+                ? `background:rgba(16,185,129,0.1); color:#10b981; border:1px solid rgba(16,185,129,0.3);`
+                : `background:rgba(234,179,8,0.1); color:#eab308; border:1px solid rgba(234,179,8,0.3);`;
+
+            document.getElementById('result-area').innerHTML = `
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:4px;">
+            <div>
+              <h2 style="color:var(--accent-blue); font-size:18px; margin-bottom:5px;">Application Status</h2>
+              <p style="color:var(--text-muted); font-size:12px;">Tracking ID: <strong style="color:white;">${data.tracking_id}</strong></p>
+            </div>
+            <span style="padding:7px 16px; border-radius:20px; font-size:12px; font-weight:700; ${statusTag}">
+              ${isApproved ? '✅ APPROVED' : '⏳ PENDING REVIEW'}
+            </span>
+          </div>
+          ${progressHTML}
+          ${detailsHTML}
+          ${qrHTML}
+        </div>
+      `;
+        }
+    </script>
+</body>
+
+</html>
