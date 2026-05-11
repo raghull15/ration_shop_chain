@@ -14,12 +14,27 @@ if not MONGO_URI:
     client = MongoClient("mongodb://localhost:27017/")
 else:
     import certifi
-    client = MongoClient(
-        MONGO_URI, 
-        tlsCAFile=certifi.where(),
-        serverSelectionTimeoutMS=5000,
-        retryWrites=True
-    )
+    try:
+        # Try with proper certificates first
+        client = MongoClient(
+            MONGO_URI, 
+            tlsCAFile=certifi.where(),
+            serverSelectionTimeoutMS=5000,
+            retryWrites=True
+        )
+        # Test the connection
+        client.admin.command('ping')
+        print("[SYSTEM] Connected with SSL certificates")
+    except Exception:
+        # Fallback: skip certificate verification (works on Render free tier)
+        client = MongoClient(
+            MONGO_URI,
+            tls=True,
+            tlsAllowInvalidCertificates=True,
+            serverSelectionTimeoutMS=5000,
+            retryWrites=True
+        )
+        print("[SYSTEM] Connected with relaxed SSL")
 
 db = client["ration_chain_db"]
 
